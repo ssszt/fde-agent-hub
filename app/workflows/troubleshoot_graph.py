@@ -13,6 +13,7 @@ from app.services.knowledge_service import KnowledgeService
 from app.core.config import ai_client
 from google.genai import types
 from langgraph.graph import StateGraph, START, END
+from app.schemas.diagnostic_schema import resilient_generate_structured_report
 # ==========================================
 # 1. 业务处理节点 (Nodes)
 # ==========================================
@@ -146,35 +147,30 @@ async def node_generate_final_report(state: TroubleshootState) -> Dict[str, Any]
   citations = state.get("sop_citations", [])
   order = state.get("work_order")
 
-  context_str = "\n\n".join([f"【章节: {c['section']}】\n{c['content']}" for c in citations])
-    
-  system_instruction = (
-    "你是一个遵循 LangGraph 确定性工作流的工业智能排障专家。\n"
-    "请依据给定的设备遥测、工单状态以及 SOP 规程切片，输出格式严谨的排查终局报告。\n"
-    "必须严格引用 SOP 中提及的工器具规格（如扳手尺寸）、阀门编号与安全警告；严禁凭空编造。"
+  structured_report = await resilient_generate_structured_report(
+    device_id=device_id,
+    fault_status=fault_status,
+    max_t=max_t,
+    citations=citations,
+    work_order=order
   )
-  
-  user_prompt = (
-    f"【设备与遥测数据】：设备编号 {device_id}，最高温度 {max_t}°C，判定等级 {fault_status}\n"
-    f"【工单派发详情】：{json.dumps(order, ensure_ascii=False) if order else '无需派单'}\n"
-    f"【参考 SOP 规程】：\n{context_str or '设备正常，无需规程'}\n\n"
-    f"请生成完整的排查报告（包含遥测现状、SOP 处置步骤、安全警告与已采取的工单行动）："
-  )
-
-  config = types.GenerateContentConfig(
-    system_instruction=system_instruction,
-    temperature=0.1
-  )
-  response = await ai_client.aio.models.generate_content(
-    model="gemini-2.5-flash",
-    contents=user_prompt,
-    config=config
+  # 将 100% 格式合规的 Pydantic 数据转为优美易读的 Markdown 文本流
+  tools_md = "\n".join([f"- **{t.tool_name}**: {t.purpose} ({'必带' if t.mandatory else '选带'})"] for t in structured_report.tools_checklist)
+  steps_md = "\n".join([f"{s.step_number}. **{s.title}** ({s.target_component or '整机'})：{s.instruction}"] for s in structured_report.action_steps)
+  warnings_md = "\n".join([f"- ⚠️ **[{w.level}]** {w.content}" for w in structured_report.safety_warnings])
+  report_markdown = (
+    f"## {structured_report.device_id} 智能诊断与排查结案报告\n\n"
+    f"**报告编号：** `{structured_report.report_id}` | **故障定级：** `{structured_report.fault_level}` | **紧急停机：** `{'是' if structured_report.requires_immediate_shutdown else '否'}`\n\n"
+    f"### 1. 根本原因专业研判\n{structured_report.root_cause_analysis}\n\n"
+    f"### 2. 必备工器具清查表\n{tools_md or '常规巡检，无需特殊工具'}\n\n"
+    f"### 3. 标准化处置作业指导\n{steps_md or '继续保持当前监控频率'}\n\n"
+    f"### 4. 严苛安全防护与警告\n{warnings_md or '遵循常规电气安全防范'}\n\n"
+    f"### 5. 闭环业务行动\n- 关联工单：`{structured_report.work_order_id or '未触发派单条件'}`\n"
   )
 
-  report_text = response.text or "排查报告生成完成。"
-  log_entry = f"📝 [节点 5: 报告生成] 终审排障建议已由 Gemini 结合状态机全部成果整合成型。"
+  log_entry = f"📝 [节点 5: 报告生成] 终审报告已通过 Pydantic 强类型合规校验，格式合规率 100%。"
   return {
-    "final_report": report_text,
+    "final_report": report_markdown,
     "node_logs": state.get("node_logs", []) + [log_entry]
   }
 

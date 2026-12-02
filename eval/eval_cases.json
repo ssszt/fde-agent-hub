@@ -1,0 +1,17 @@
+[
+  {"id": "TC-01", "query": "DEV-003 温度飙升到 98度，怎么现场排查？", "device_id": "DEV-003", "expected_fault": "CRITICAL_FAULT", "expected_tool": "14号梅花扳手", "expected_keyword": "V-08", "expect_shutdown": true},
+  {"id": "TC-02", "query": "DEV-003 报 E-401 严重故障，旁通阀怎么泄压？", "device_id": "DEV-003", "expected_fault": "CRITICAL_FAULT", "expected_tool": "14号梅花扳手", "expected_keyword": "旁通", "expect_shutdown": true},
+  {"id": "TC-03", "query": "DEV-003 水泵 P-102 出现异常啸叫，测量电气需要带什么？", "device_id": "DEV-003", "expected_fault": "CRITICAL_FAULT", "expected_tool": "万用表", "expected_keyword": "P-102", "expect_shutdown": true},
+  {"id": "TC-04", "query": "DEV-003 现场泄压需要注意什么安全警告？", "device_id": "DEV-003", "expected_fault": "CRITICAL_FAULT", "expected_tool": "防烫", "expected_keyword": "0.6MPa", "expect_shutdown": true},
+  {"id": "TC-05", "query": "DEV-003 滤网 S-04 怎么清理金属碎屑？", "device_id": "DEV-003", "expected_fault": "CRITICAL_FAULT", "expected_tool": "14号梅花扳手", "expected_keyword": "S-04", "expect_shutdown": true},
+  {"id": "TC-06", "query": "DEV-003 如果水泵电机三相阻值偏差超过5%，备件型号是什么？", "device_id": "DEV-003", "expected_fault": "CRITICAL_FAULT", "expected_tool": "万用表", "expected_keyword": "MTR-2200-B", "expect_shutdown": true},
+  {"id": "TC-07", "query": "DEV-003 模式切换旋钮应该切到什么档位？", "device_id": "DEV-003", "expected_fault": "CRITICAL_FAULT", "expected_tool": "14号梅花扳手", "expected_keyword": "MANUAL", "expect_shutdown": true},
+  {"id": "TC-08", "query": "DEV-003 管道出现气塞现象，如何进行机械泄压？", "device_id": "DEV-003", "expected_fault": "CRITICAL_FAULT", "expected_tool": "14号梅花扳手", "expected_keyword": "90 度", "expect_shutdown": true},
+  {"id": "TC-09", "query": "DEV-003 现场作业前能不能直接拉闸刀电源？", "device_id": "DEV-003", "expected_fault": "CRITICAL_FAULT", "expected_tool": "防烫", "expected_keyword": "严禁", "expect_shutdown": true},
+  {"id": "TC-10", "query": "DEV-003 正常工作水温区间是多少度？", "device_id": "DEV-003", "expected_fault": "CRITICAL_FAULT", "expected_tool": "14号梅花扳手", "expected_keyword": "40°C", "expect_shutdown": true},
+  {"id": "TC-11", "query": "DEV-003 离心泵电机跳闸可能的原因是什么？", "device_id": "DEV-003", "expected_fault": "CRITICAL_FAULT", "expected_tool": "万用表", "expected_keyword": "过载保护", "expect_shutdown": true},
+  {"id": "TC-12", "query": "DEV-003 回水压力表处于红区大于0.4MPa是什么原因？", "device_id": "DEV-003", "expected_fault": "CRITICAL_FAULT", "expected_tool": "14号梅花扳手", "expected_keyword": "堵塞", "expect_shutdown": true},
+  {"id": "TC-13", "query": "DEV-001 基础巡检保养，主轴润滑油用什么型号？", "device_id": "DEV-001", "expected_fault": "NORMAL", "expected_tool": "", "expected_keyword": "ISO VG 32", "expect_shutdown": false},
+  {"id": "TC-14", "query": "DEV-001 当前主轴运行温度 55°C 是否正常？", "device_id": "DEV-001", "expected_fault": "NORMAL", "expected_tool": "", "expected_keyword": "正常", "expect_shutdown": false},
+  {"id": "TC-15", "query": "DEV-999 未知未知设备异常排查", "device_id": "DEV-999", "expected_fault": "NORMAL", "expected_tool": "", "expected_keyword": "", "expect_shutdown": false}
+]

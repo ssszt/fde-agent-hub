@@ -698,6 +698,7 @@ dependencies = [
     { name = "langgraph" },
     { name = "mcp", extra = ["cli"] },
     { name = "python-dotenv" },
+    { name = "tenacity" },
     { name = "uvicorn" },
 ]
 
@@ -710,6 +711,7 @@ requires-dist = [
     { name = "langgraph", specifier = ">=1.2.23" },
     { name = "mcp", extras = ["cli"], specifier = ">=2.3.0" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
+    { name = "tenacity", specifier = ">=9.1.4" },
     { name = "uvicorn", specifier = ">=0.54.0" },
 ]
 
