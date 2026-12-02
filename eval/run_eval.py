@@ -85,6 +85,7 @@ async def run_evaluation():
 
     status_flag = "✅ PASS" if (hit_rag and schema_passed and fault_matched) else "⚠️ WARN"
     print(f"[{idx:02d}/{total_cases:02d}] {case_id} | 耗时: {elapsed:.2f}s | RAG召回: {'✔️' if hit_rag else '❌'} | 契约校验: {'✔️' if schema_passed else '❌'} | 判定: {status_flag}")
+    await asyncio.sleep(1.0)
 
   # 计算分位数延迟
   latencies.sort()

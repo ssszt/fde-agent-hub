@@ -38,14 +38,45 @@ class StructuredDiagnosticReport(BaseModel):
   requires_immediate_shutdown: bool = Field(..., description="是否必须立即停机检修")
 
 # ==========================================
-# 2. 韧性防御调用器：结合 Tenacity 指数退避与 12 秒超时控制
+# 2. 韧性防御调用器：主备模型降级链 + Tenacity 瞬时重试 + 25 秒超时熔断
 # ==========================================
 
+# 优先使用高配额轻量模型，遇到 429/503/404 时按顺序平滑降级
+MODEL_FALLBACK_CHAIN: List[str] = [
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite",
+  "gemini-2.5-flash-lite",
+  "gemini-3.7-flash",
+  "gemini-3.6-flash",
+  "gemini-3.5-flash",
+  "gemini-2.5-flash",
+]
+_UNAVAILABLE_MODELS: set[str] = set()
+
+
 @retry(
-  stop=stop_after_attempt(3), # 面对 503/429 偶发异常自动重试最多 3 次！
-  wait=wait_exponential(multiplier=1, min=2, max=6), # 指数退避: 2s, 4s, 6s
+  stop=stop_after_attempt(2),
+  wait=wait_exponential(multiplier=1, min=1, max=3),
+  retry=retry_if_exception_type((asyncio.TimeoutError, ConnectionError)),
   reraise=True
 )
+async def _invoke_structured_model(
+  model_name: str,
+  user_prompt: str,
+  config: types.GenerateContentConfig
+) -> StructuredDiagnosticReport:
+  """单模型受控调用：仅对超时与网络抖动做短退避重试，避免放大 429 配额消耗"""
+  response = await asyncio.wait_for(
+    ai_client.aio.models.generate_content(
+      model=model_name,
+      contents=user_prompt,
+      config=config
+    ),
+    timeout=25.0
+  )
+  return StructuredDiagnosticReport.model_validate_json(response.text)
+
+
 async def resilient_generate_structured_report(
   device_id: str,
   fault_status: str,
@@ -56,8 +87,8 @@ async def resilient_generate_structured_report(
   """
   高可用结构化大模型推理：
   1. 利用 Gemini 原生 response_schema 强制约束 100% 符合 Pydantic 规范的 JSON 输出；
-  2. 设置 12 秒 asyncio.wait_for 熔断防线，防范云端排队假死；
-  3. Tenacity 拦截网络波动自动重试。
+  2. 设置 25 秒 asyncio.wait_for 超时熔断，防范云端排队假死；
+  3. Tenacity 仅重试瞬时超时/连接错误；遇到 429/503/404 立即切换备选模型降级。
   """
   context_str = "\n\n".join([f"【章节：{c['section']}】\n {c['content']}" for c in citations])
   system_instruction = (
@@ -83,16 +114,19 @@ async def resilient_generate_structured_report(
     temperature=0.1
   )
 
-  # 12 秒超时熔断
-  response = await asyncio.wait_for(
-    ai_client.aio.models.generate_content(
-      model="gemini-2.5-flash",
-      contents=user_prompt,
-      config=config
-    ),
-    timeout=25.0
-  )
+  candidates = [m for m in MODEL_FALLBACK_CHAIN if m not in _UNAVAILABLE_MODELS] or MODEL_FALLBACK_CHAIN
+  last_error: Optional[Exception] = None
 
-  # 校验并反序列化为 Pydantic 强类型对象
+  for model_name in candidates:
+    try:
+      return await _invoke_structured_model(model_name, user_prompt, config)
+    except Exception as exc:
+      last_error = exc
+      err_str = str(exc)
+      # 404 模型不可用或日配额(PerDay)耗尽时，本进程内跳过该模型避免重复撞墙
+      if "404" in err_str or "PerDay" in err_str:
+        _UNAVAILABLE_MODELS.add(model_name)
 
-  return StructuredDiagnosticReport.model_validate_json(response.text)
+  if last_error:
+    raise last_error
+  raise RuntimeError("所有候选结构化推理模型均不可用")

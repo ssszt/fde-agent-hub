@@ -155,8 +155,8 @@ async def node_generate_final_report(state: TroubleshootState) -> Dict[str, Any]
     work_order=order
   )
   # 将 100% 格式合规的 Pydantic 数据转为优美易读的 Markdown 文本流
-  tools_md = "\n".join([f"- **{t.tool_name}**: {t.purpose} ({'必带' if t.mandatory else '选带'})"] for t in structured_report.tools_checklist)
-  steps_md = "\n".join([f"{s.step_number}. **{s.title}** ({s.target_component or '整机'})：{s.instruction}"] for s in structured_report.action_steps)
+  tools_md = "\n".join([f"- **{t.tool_name}**: {t.purpose} ({'必带' if t.mandatory else '选带'})" for t in structured_report.tools_checklist])
+  steps_md = "\n".join([f"{s.step_number}. **{s.title}** ({s.target_component or '整机'})：{s.instruction}" for s in structured_report.action_steps])
   warnings_md = "\n".join([f"- ⚠️ **[{w.level}]** {w.content}" for w in structured_report.safety_warnings])
   report_markdown = (
     f"## {structured_report.device_id} 智能诊断与排查结案报告\n\n"

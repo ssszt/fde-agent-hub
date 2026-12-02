@@ -2,7 +2,8 @@
 FDE 工业智能运维 - 标准 MCP (Model Context Protocol) 服务端
 支持 stdio 传输协议，可直接挂载至 Cursor / Claude Desktop / 外部智能体
 """
-import os 
+import json
+import os
 import sys
 
 # 确保项目根目录在 sys.path 中，方便以独立脚本运行时正确导入 app/db 模块
