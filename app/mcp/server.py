@@ -36,7 +36,7 @@ def get_device_telemetry(device_id:str, limit: int=5) -> str:
 
 
 @mcp.tool()
-def search_maintenance_sop(device_id: str, query: str) -> str:
+def search_maintenance_sop(device_id: str, query: str="") -> str:
   """
   【SOP向量检索】在企业私有 ChromaDB 知识库中向量检索指定设备的标准应急处置规程。
   返回精确包含扳手工具规格、机械泄压防烫警告及步骤的维保片段。
