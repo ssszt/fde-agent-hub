@@ -8,6 +8,7 @@
 """
 
 import json
+import re
 import asyncio
 from typing import Any, AsyncGenerator, Dict, List, Optional
 import httpx

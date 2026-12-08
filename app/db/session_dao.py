@@ -109,8 +109,8 @@ class SessionDAO:
       return cursor.rowcount > 0
   @classmethod
   def delete_session(cls, session_id: str) -> bool:
-     """删除指定会话（依托外键级联，关联的消息会自动清空）"""
-     with cls.get_connection() as conn:
+    """删除指定会话（依托外键级联，关联的消息会自动清空）"""
+    with cls.get_connection() as conn:
       cursor = conn.cursor()
       cursor.execute('DELETE FROM sessions WHERE session_id = ?', (session_id,))
       conn.commit()
